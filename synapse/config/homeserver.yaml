@@ -1,0 +1,45 @@
+# Configuration file for Synapse.
+#
+# This is a YAML file: see [1] for a quick introduction. Note in particular
+# that *indentation is important*: all the elements of a list or dictionary
+# should have the same indentation.
+#
+# [1] https://docs.ansible.com/ansible/latest/reference_appendices/YAMLSyntax.html
+#
+# For more information on how to configure Synapse, including a complete accounting of
+# each option, go to docs/usage/configuration/config_documentation.md or
+# https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html
+server_name: "chat.local"
+pid_file: /data/homeserver.pid
+listeners:
+  - port: 8008
+    tls: false
+    type: http
+    x_forwarded: true
+    resources:
+      - names: [client, federation]
+        compress: false
+database:
+  name: sqlite3
+  args:
+    database: /data/homeserver.db
+log_config: "/data/chat.local.log.config"
+media_store_path: /data/media_store
+registration_shared_secret: "1:lBUan7J_qW:C#Oy,FpCJTFnjJ.Kq;_WT&CMAe^Efe,p+@cp3"
+report_stats: false
+macaroon_secret_key: "kIUMPNwKKWwepU@zw~ggA3zbLFKvQF4P=f*OV7#pm5ui5PxUsQ"
+form_secret: "4Y*K=BMqxxIheI2OK;HB+I~qfOi9Spsj*buHpPur4#*nbJ,+TU"
+signing_key_path: "/data/chat.local.signing.key"
+trusted_key_servers:
+  - server_name: "matrix.org"
+
+# CIA MODE Hardening
+enable_registration: false
+allow_guest_access: false
+default_room_version: "11"
+
+# Appservice Registration
+app_service_config_files:
+  - /data/registration.yaml
+
+# vim:ft=yaml

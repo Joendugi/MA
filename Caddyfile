@@ -1,0 +1,39 @@
+{
+    # Global settings
+    email {$CADDY_EMAIL}
+    admin off
+}
+
+{$DOMAIN} {
+    # Matrix Federation and Client-Server API
+    reverse_proxy /_matrix/* synapse:8008
+    reverse_proxy /_synapse/client/* synapse:8008
+
+    # SMS Gateway Webhook
+    reverse_proxy /twilio/inbound gateway:9000
+
+    # Web Client
+    reverse_proxy /* web_client:80
+
+    # Hardened Security Headers
+    header {
+        # Disable FLoC tracking
+        Permissions-Policy "interest-cohort=()"
+        # Enable HSTS
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        # Prevent Clickjacking
+        X-Frame-Options "DENY"
+        # Prevent MIME-sniffing
+        X-Content-Type-Options "nosniff"
+        # Referrer Policy
+        Referrer-Policy "no-referrer"
+        # Content Security Policy (Basic)
+        Content-Security-Policy "default-src 'self'; script-src 'self' unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self';"
+    }
+
+    # Logging to stdout (Docker will handle redirection to tmpfs if configured)
+    log {
+        output stdout
+        format json
+    }
+}

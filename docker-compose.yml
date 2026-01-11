@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  caddy:
+    image: caddy:latest
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+      - CADDY_EMAIL=${CADDY_EMAIL:-admin@example.com}
+    depends_on:
+      - synapse
+      - gateway
+      - web
+
+  synapse:
+    image: matrixdotorg/synapse:latest
+    container_name: synapse
+    volumes:
+      - ./synapse/config:/data
+    tmpfs:
+      - /tmp
+      - /run
+    environment:
+      - SYNAPSE_SERVER_NAME=${MATRIX_SERVER_NAME:-chat.local}
+      - SYNAPSE_REPORT_STATS=no
+    # We expose via Caddy only
+
+  gateway:
+    build: ./gateway
+    container_name: gateway
+    # devices:
+    #   - "/dev/ttyUSB0:/dev/ttyUSB0" # Map physical modem to container (Linux/WSL2)
+    # privileged: true # Often required for raw serial access
+    volumes:
+      - ./gateway:/app
+      - /app/node_modules
+    tmpfs:
+      - /tmp
+    environment:
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_FROM=${TWILIO_FROM}
+      - GSM_ADAPTER=${GSM_ADAPTER:-twilio} 
+      - MODEM_PORT=${MODEM_PORT:-/dev/ttyUSB0}
+      - MATRIX_HOMESERVER_URL=http://synapse:8008
+      - MATRIX_AS_TOKEN=${MATRIX_AS_TOKEN}
+      - MATRIX_HS_TOKEN=${MATRIX_HS_TOKEN}
+    depends_on:
+      - synapse
+
+  web:
+    image: nginx:alpine
+    container_name: web_client
+    volumes:
+      - ./web:/usr/share/nginx/html
+    tmpfs:
+      - /var/cache/nginx
+      - /run
+
+  # Tor Hidden Service for ultimate privacy
+  tor:
+    image: goldy/tor-hidden-service:latest
+    container_name: tor
+    links:
+      - caddy
+    environment:
+      - CADDY_HOSTNAME=80
+    volumes:
+      - ./tor/keys:/var/lib/tor/hidden_service/
+    # This will generate a .onion URL in ./tor/keys/hostname
+
+volumes:
+  caddy_data:
+  caddy_config:

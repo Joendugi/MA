@@ -1,0 +1,22 @@
+# CIA MODE Hardening for Synapse
+
+# 1. Disable public registration
+enable_registration: false
+allow_guest_access: false
+
+# 2. Enforce E2EE (Metadata protection)
+# Note: Matrix v1.11+ room versions usually default to E2EE if enabled by client
+# We can set default room versions here
+default_room_version: "11"
+
+# 3. Privacy/Federation settings
+# If using Tor ONLY, we might want to disable federation with the clear web
+# federation_domain_whitelist: []
+
+# 4. Ephemeral data
+# Ensure logs are not written to disk if possible (redirect to stdout)
+log_config: "/data/log.config"
+
+# 5. Appservice
+app_service_config_files:
+  - /data/registration.yaml
