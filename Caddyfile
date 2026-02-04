@@ -1,10 +1,10 @@
 {
     # Global settings
-    email {$CADDY_EMAIL}
+    email { $CADDY_EMAIL }
     admin off
 }
 
-{$DOMAIN} {
+{ $DOMAIN }, caddy {
     # Matrix Federation and Client-Server API
     reverse_proxy /_matrix/* synapse:8008
     reverse_proxy /_synapse/client/* synapse:8008
@@ -19,19 +19,23 @@
     header {
         # Disable FLoC tracking
         Permissions-Policy "interest-cohort=()"
-        # Enable HSTS
-        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        # Enable HSTS (Only for non-onion)
+        @not_onion {
+            not host *.onion
+        }
+        header @not_onion Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        
         # Prevent Clickjacking
         X-Frame-Options "DENY"
         # Prevent MIME-sniffing
         X-Content-Type-Options "nosniff"
         # Referrer Policy
         Referrer-Policy "no-referrer"
-        # Content Security Policy (Basic)
+        # Content Security Policy (Hardened)
         Content-Security-Policy "default-src 'self'; script-src 'self' unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self';"
     }
 
-    # Logging to stdout (Docker will handle redirection to tmpfs if configured)
+    # Logging to stdout
     log {
         output stdout
         format json

@@ -132,7 +132,18 @@ class InternalGsmEngine {
     }
 }
 
-const engine = new InternalGsmEngine(process.env.MODEM_PORT || '/dev/ttyUSB0');
-engine.init();
+function createLocalModemAdapter({ config, logger }) {
+    const engine = new InternalGsmEngine(config.port || '/dev/ttyUSB0');
+    engine.init();
 
-module.exports = engine;
+    return {
+        async sendSms(to, body) {
+            return engine.sendSms(to, body);
+        },
+        setInboundHandler(handler) {
+            engine.setInboundHandler(handler);
+        }
+    };
+}
+
+module.exports = createLocalModemAdapter;

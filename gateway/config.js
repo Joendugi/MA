@@ -4,6 +4,7 @@ require('dotenv').config();
 const schema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
   PORT: Joi.number().port().default(9000),
+  MODEM_PORT: Joi.string().default('/dev/ttyUSB0'),
   MATRIX_HOMESERVER_URL: Joi.string().uri({ scheme: [/https?/] }).required(),
   MATRIX_AS_TOKEN: Joi.string().min(8).required(),
   MATRIX_BOT_ID: Joi.string().pattern(/^@.+:.+$/).required(),
@@ -16,7 +17,8 @@ const schema = Joi.object({
   MAP_PASSPHRASE: Joi.string().min(12).required(),
   DEVICE_POLICY_PATH: Joi.string().default('./device_policy.json'),
   PUBLIC_BASE_URL: Joi.string().uri({ scheme: [/https?/] }).required(),
-  LOG_LEVEL: Joi.string().default('info')
+  LOG_LEVEL: Joi.string().default('info'),
+  API_SHARED_SECRET: Joi.string().min(16).required()
 }).unknown();
 
 const { value, error } = schema.prefs({ abortEarly: false }).validate(process.env);
@@ -49,5 +51,7 @@ module.exports = {
   mapPassphrase: value.MAP_PASSPHRASE,
   devicePolicyPath: value.DEVICE_POLICY_PATH,
   publicBaseUrl: value.PUBLIC_BASE_URL,
-  logLevel: value.LOG_LEVEL
+  logLevel: value.LOG_LEVEL,
+  modemPort: value.MODEM_PORT,
+  apiSharedSecret: value.API_SHARED_SECRET
 };

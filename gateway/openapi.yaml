@@ -1,0 +1,162 @@
+openapi: 3.0.3
+info:
+  title: Matrix SMS Gateway API
+  version: 1.0.0
+  description: REST interface for mobile and service clients to interact with the Matrix SMS bridge.
+servers:
+  - url: https://gateway.example.com
+    description: Production
+  - url: http://localhost:9000
+    description: Local development
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    UnauthorizedError:
+      description: Missing or invalid credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Status:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        homeserver:
+          type: string
+          format: uri
+        adapter:
+          type: string
+          example: twilio
+        environment:
+          type: string
+          example: production
+        uptime:
+          type: number
+          format: float
+        version:
+          type: string
+          example: 1.0.0
+    Contact:
+      type: object
+      properties:
+        phone:
+          type: string
+          example: '+15551234567'
+        matrixId:
+          type: string
+          example: '@alice:chat.local'
+    ContactsResponse:
+      type: object
+      properties:
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contact'
+    MessageRequest:
+      type: object
+      required:
+        - targetUserId
+        - from
+        - body
+      properties:
+        targetUserId:
+          type: string
+          description: Matrix user ID that should receive the bridged SMS.
+          example: '@alice:chat.local'
+        from:
+          type: string
+          description: E.164 phone number that originated the SMS.
+          example: '+15559876543'
+        body:
+          type: string
+          description: Message content to deliver.
+          example: 'Test message from mobile app.'
+    MessageAccepted:
+      type: object
+      properties:
+        status:
+          type: string
+          example: queued
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+paths:
+  /api/status:
+    get:
+      summary: Retrieve gateway runtime status.
+      tags: [status]
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Current gateway status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/contacts:
+    get:
+      summary: List phone-to-Matrix mappings available to the gateway.
+      tags: [contacts]
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Phone map entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactsResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+  /api/messages:
+    post:
+      summary: Bridge a message into Matrix using the gateway.
+      tags: [messages]
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageRequest'
+      responses:
+        '202':
+          description: Message accepted for delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageAccepted'
+        '400':
+          description: Missing required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          description: Delivery failure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
